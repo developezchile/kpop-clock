@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Alarm } from "@/types/alarm";
+import { ringsOnDay } from "@/lib/alarm-days";
 
 const STORAGE_KEY = "reloj:alarms";
 
@@ -11,10 +12,15 @@ function getNextAlarmDate(alarms: Alarm[], now: Date): { alarm: Alarm; date: Dat
   for (const alarm of alarms) {
     if (!alarm.enabled) continue;
     const [hours, minutes] = alarm.time.split(":").map(Number);
-    const date = new Date(now);
-    date.setHours(hours, minutes, 0, 0);
-    if (date <= now) date.setDate(date.getDate() + 1);
-    if (!next || date < next.date) next = { alarm, date };
+    // Busca la próxima ocurrencia en los siguientes 7 días (hoy incluido)
+    for (let offset = 0; offset <= 7; offset++) {
+      const date = new Date(now);
+      date.setDate(date.getDate() + offset);
+      date.setHours(hours, minutes, 0, 0);
+      if (date <= now || !ringsOnDay(alarm.days, date.getDay())) continue;
+      if (!next || date < next.date) next = { alarm, date };
+      break;
+    }
   }
 
   return next;
@@ -34,6 +40,8 @@ export function useAlarms(now: Date | null) {
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [ringingAlarm, setRingingAlarm] = useState<Alarm | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  // Repetición pospuesta en memoria: no modifica la hora guardada de la alarma
+  const [snooze, setSnooze] = useState<{ alarmId: string; date: Date } | null>(null);
   const firedRef = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
@@ -56,16 +64,24 @@ export function useAlarms(now: Date | null) {
 
     for (const alarm of alarms) {
       if (!alarm.enabled || alarm.time !== current) continue;
+      if (!ringsOnDay(alarm.days, now.getDay())) continue;
       if (firedRef.current.get(alarm.id) === dateKey) continue;
       firedRef.current.set(alarm.id, dateKey);
       setRingingAlarm(alarm);
     }
-  }, [now, alarms]);
 
-  const addAlarm = useCallback((time: string, label: string) => {
+    if (snooze && now >= snooze.date) {
+      const alarm = alarms.find((a) => a.id === snooze.alarmId);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- driven by the clock tick
+      setSnooze(null);
+      if (alarm?.enabled) setRingingAlarm(alarm);
+    }
+  }, [now, alarms, snooze]);
+
+  const addAlarm = useCallback((time: string, label: string, days: number[]) => {
     setAlarms((prev) => [
       ...prev,
-      { id: crypto.randomUUID(), time, label, enabled: true },
+      { id: crypto.randomUUID(), time, label, enabled: true, days },
     ].sort((a, b) => a.time.localeCompare(b.time)));
   }, []);
 
@@ -73,13 +89,16 @@ export function useAlarms(now: Date | null) {
     setAlarms((prev) => prev.filter((a) => a.id !== id));
   }, []);
 
-  const updateAlarm = useCallback((id: string, time: string, label: string) => {
-    setAlarms((prev) =>
-      prev
-        .map((a) => (a.id === id ? { ...a, time, label } : a))
-        .sort((a, b) => a.time.localeCompare(b.time))
-    );
-  }, []);
+  const updateAlarm = useCallback(
+    (id: string, time: string, label: string, days: number[]) => {
+      setAlarms((prev) =>
+        prev
+          .map((a) => (a.id === id ? { ...a, time, label, days } : a))
+          .sort((a, b) => a.time.localeCompare(b.time))
+      );
+    },
+    []
+  );
 
   const toggleAlarm = useCallback((id: string, enabled: boolean) => {
     setAlarms((prev) =>
@@ -94,24 +113,24 @@ export function useAlarms(now: Date | null) {
   const snoozeRingingAlarm = useCallback(
     (minutes: number) => {
       if (!ringingAlarm || !now) return;
-      const snoozeDate = new Date(now.getTime() + minutes * 60_000);
-      const hh = String(snoozeDate.getHours()).padStart(2, "0");
-      const mm = String(snoozeDate.getMinutes()).padStart(2, "0");
-      firedRef.current.delete(ringingAlarm.id);
-      setAlarms((prev) =>
-        prev.map((a) =>
-          a.id === ringingAlarm.id ? { ...a, time: `${hh}:${mm}` } : a
-        )
-      );
+      setSnooze({
+        alarmId: ringingAlarm.id,
+        date: new Date(now.getTime() + minutes * 60_000),
+      });
       setRingingAlarm(null);
     },
     [ringingAlarm, now]
   );
 
-  const nextAlarm = useMemo(
-    () => (now ? getNextAlarmDate(alarms, now) : null),
-    [alarms, now]
-  );
+  const nextAlarm = useMemo(() => {
+    if (!now) return null;
+    const next = getNextAlarmDate(alarms, now);
+    const snoozed = snooze && alarms.find((a) => a.id === snooze.alarmId && a.enabled);
+    if (snoozed && (!next || snooze.date < next.date)) {
+      return { alarm: snoozed, date: snooze.date };
+    }
+    return next;
+  }, [alarms, now, snooze]);
 
   return {
     alarms,

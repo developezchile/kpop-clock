@@ -20,9 +20,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DaySelector } from "@/components/clock/day-selector";
+import { formatAlarmDays } from "@/lib/alarm-days";
 
 interface AddAlarmDialogProps {
-  onAdd: (time: string, label: string) => void;
+  onAdd: (time: string, label: string, days: number[]) => void;
 }
 
 type Period = "AM" | "PM";
@@ -32,17 +34,34 @@ function to24Hour(hour12: number, minute: number, period: Period) {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
+function clampHour(value: string) {
+  return Math.min(12, Math.max(1, Number(value) || 1));
+}
+
+function clampMinute(value: string) {
+  return Math.min(59, Math.max(0, Number(value) || 0));
+}
+
 export function AddAlarmDialog({ onAdd }: AddAlarmDialogProps) {
   const [open, setOpen] = useState(false);
-  const [hour12, setHour12] = useState(7);
-  const [minute, setMinute] = useState(0);
+  const [hourInput, setHourInput] = useState("7");
+  const [minuteInput, setMinuteInput] = useState("00");
   const [period, setPeriod] = useState<Period>("AM");
   const [label, setLabel] = useState("");
+  const [days, setDays] = useState<number[]>([]);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    onAdd(to24Hour(hour12, minute, period), label.trim() || "Alarma");
+    onAdd(
+      to24Hour(clampHour(hourInput), clampMinute(minuteInput), period),
+      label.trim() || "Alarma",
+      days
+    );
     setLabel("");
+    setDays([]);
+    setHourInput("7");
+    setMinuteInput("00");
+    setPeriod("AM");
     setOpen(false);
   }
 
@@ -62,28 +81,34 @@ export function AddAlarmDialog({ onAdd }: AddAlarmDialogProps) {
               <div className="flex items-center gap-2">
                 <Input
                   id="alarm-hour"
-                  type="number"
-                  min={1}
-                  max={12}
-                  value={hour12}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={2}
+                  value={hourInput}
                   onChange={(e) =>
-                    setHour12(
-                      Math.min(12, Math.max(1, Number(e.target.value) || 1))
-                    )
+                    setHourInput(e.target.value.replace(/\D/g, "").slice(0, 2))
                   }
+                  onBlur={() => setHourInput(String(clampHour(hourInput)))}
                   required
                   className="text-lg tabular-nums"
                 />
                 <span className="text-lg text-muted-foreground">:</span>
                 <Input
                   id="alarm-minute"
-                  type="number"
-                  min={0}
-                  max={59}
-                  value={String(minute).padStart(2, "0")}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={2}
+                  value={minuteInput}
                   onChange={(e) =>
-                    setMinute(
-                      Math.min(59, Math.max(0, Number(e.target.value) || 0))
+                    setMinuteInput(
+                      e.target.value.replace(/\D/g, "").slice(0, 2)
+                    )
+                  }
+                  onBlur={() =>
+                    setMinuteInput(
+                      String(clampMinute(minuteInput)).padStart(2, "0")
                     )
                   }
                   required
@@ -102,6 +127,13 @@ export function AddAlarmDialog({ onAdd }: AddAlarmDialogProps) {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div className="grid gap-2">
+              <Label>Repetir</Label>
+              <DaySelector value={days} onChange={setDays} />
+              <p className="text-xs text-muted-foreground">
+                {formatAlarmDays(days)}
+              </p>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="alarm-label">Etiqueta</Label>

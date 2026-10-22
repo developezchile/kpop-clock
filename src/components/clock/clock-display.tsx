@@ -22,7 +22,14 @@ function formatNextAlarm(nextAlarm: { alarm: Alarm; date: Date }, now: Date) {
   const hoursUntil = Math.floor(diffMin / 60);
   const minutesUntil = diffMin % 60;
   const relative = hoursUntil > 0 ? `${hoursUntil} h ${minutesUntil} min` : `${minutesUntil} min`;
-  const dayLabel = date.toDateString() === now.toDateString() ? "hoy" : "mañana";
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const dayLabel =
+    date.toDateString() === now.toDateString()
+      ? "hoy"
+      : date.toDateString() === tomorrow.toDateString()
+        ? "mañana"
+        : `el ${date.toLocaleDateString("es", { weekday: "long" })}`;
 
   return `Próxima alarma ${dayLabel} a las ${formatTime12(alarm.time)} · en ${relative}`;
 }

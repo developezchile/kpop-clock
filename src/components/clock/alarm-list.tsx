@@ -5,6 +5,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { formatTime12 } from "@/lib/utils";
+import { formatAlarmDays } from "@/lib/alarm-days";
 import type { Alarm } from "@/types/alarm";
 import { EditAlarmDialog } from "@/components/clock/edit-alarm-dialog";
 
@@ -12,7 +13,7 @@ interface AlarmListProps {
   alarms: Alarm[];
   onToggle: (id: string, enabled: boolean) => void;
   onRemove: (id: string) => void;
-  onEdit: (id: string, time: string, label: string) => void;
+  onEdit: (id: string, time: string, label: string, days: number[]) => void;
 }
 
 export function AlarmList({ alarms, onToggle, onRemove, onEdit }: AlarmListProps) {
@@ -42,7 +43,7 @@ export function AlarmList({ alarms, onToggle, onRemove, onEdit }: AlarmListProps
                 {formatTime12(alarm.time)}
               </span>
               <span className="truncate text-xs text-white/50">
-                {alarm.label}
+                {alarm.label} · {formatAlarmDays(alarm.days)}
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-1">

@@ -17,8 +17,8 @@ interface AlarmsDialogProps {
   alarms: Alarm[];
   onToggle: (id: string, enabled: boolean) => void;
   onRemove: (id: string) => void;
-  onEdit: (id: string, time: string, label: string) => void;
-  onAdd: (time: string, label: string) => void;
+  onEdit: (id: string, time: string, label: string, days: number[]) => void;
+  onAdd: (time: string, label: string, days: number[]) => void;
 }
 
 export function AlarmsDialog({

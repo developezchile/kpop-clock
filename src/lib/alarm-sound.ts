@@ -1,6 +1,6 @@
 "use client";
 
-const SONG_SRC = "/alarm.mp3";
+const SONG_SRC = "/idol.mp3";
 
 export class AlarmSound {
   private ctx: AudioContext | null = null;
