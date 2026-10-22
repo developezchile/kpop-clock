@@ -80,7 +80,7 @@ export function SettingsDialog({
             <div className="grid gap-0.5">
               <Label htmlFor="wallpaper-toggle">Imagen de fondo</Label>
               <p className="text-xs text-muted-foreground">
-                Cambia cada vez que recargas la página
+                Galería de artistas K-pop, cambia cada minuto
               </p>
             </div>
             <Switch

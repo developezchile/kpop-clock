@@ -11,6 +11,7 @@ import { WeatherWidget } from "@/components/clock/weather-widget";
 import { AlarmsDialog } from "@/components/clock/alarms-dialog";
 import { AlarmRingingDialog } from "@/components/clock/alarm-ringing-dialog";
 import { SettingsDialog } from "@/components/clock/settings-dialog";
+import { WallpaperBackground } from "@/components/clock/wallpaper-background";
 
 export default function Home() {
   const now = useClock();
@@ -36,12 +37,9 @@ export default function Home() {
 
   return (
     <div
-      className="relative h-dvh w-full overflow-hidden bg-gradient-to-br from-zinc-950 via-black to-zinc-900 bg-cover bg-center p-4 text-white [@media(orientation:landscape)]:p-6"
-      style={showWallpaper ? { backgroundImage: `url(${wallpaper.url})` } : undefined}
+      className="relative h-dvh w-full overflow-hidden bg-gradient-to-br from-zinc-950 via-black to-zinc-900 p-4 text-white [@media(orientation:landscape)]:p-6"
     >
-      {showWallpaper && (
-        <div className="absolute inset-0 bg-gradient-to-br from-black/70 via-black/55 to-black/75" />
-      )}
+      {showWallpaper && <WallpaperBackground wallpaper={wallpaper} />}
 
       <div className="absolute top-4 right-4 z-20 flex items-center gap-1 [@media(orientation:landscape)]:top-6 [@media(orientation:landscape)]:right-6">
         <AlarmsDialog
@@ -74,12 +72,12 @@ export default function Home() {
 
       {showWallpaper && (
         <a
-          href={wallpaper.photographerUrl}
+          href={wallpaper.creditUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="absolute bottom-2 left-1/2 z-10 -translate-x-1/2 text-[10px] text-white/40 hover:text-white/70"
         >
-          Foto de {wallpaper.photographer} en Pexels
+          {wallpaper.artist} · {wallpaper.credit}
         </a>
       )}
 

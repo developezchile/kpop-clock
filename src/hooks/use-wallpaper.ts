@@ -1,89 +1,96 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { GalleryImage } from "@/app/api/gallery/route";
 
 const ENABLED_KEY = "reloj:wallpaper-enabled";
-const CACHE_KEY = "reloj:wallpaper-cache";
-const INDEX_KEY = "reloj:wallpaper-index";
+const ROTATE_MS = 60_000;
 
-interface WallpaperCache {
-  url: string;
-  photographer: string;
-  photographerUrl: string;
-  fetchedAt: number;
-}
-
-function readCache(): WallpaperCache | null {
-  try {
-    const raw = window.localStorage.getItem(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as WallpaperCache) : null;
-  } catch {
-    return null;
+function shuffle<T>(items: T[]) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
+  return copy;
 }
 
-function nextIndex() {
-  const current = Number(window.localStorage.getItem(INDEX_KEY));
-  const next = Number.isFinite(current) && current > 0 ? current + 1 : 1;
-  window.localStorage.setItem(INDEX_KEY, String(next));
-  return next;
+function preload(url: string) {
+  return new Promise<void>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = reject;
+    img.src = url;
+  });
 }
 
 export function useWallpaper() {
   const [enabled, setEnabled] = useState(false);
-  const [wallpaper, setWallpaper] = useState<WallpaperCache | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [images, setImages] = useState<GalleryImage[]>([]);
+  const [index, setIndex] = useState(0);
+  const [wallpaper, setWallpaper] = useState<GalleryImage | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const fetchWallpaper = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const index = nextIndex();
-      const res = await fetch(`/api/wallpaper?index=${index}`);
-      if (!res.ok) throw new Error("request failed");
-      const data = await res.json();
-      const next: WallpaperCache = {
-        url: data.url,
-        photographer: data.photographer,
-        photographerUrl: data.photographerUrl,
-        fetchedAt: Date.now(),
-      };
-      window.localStorage.setItem(CACHE_KEY, JSON.stringify(next));
-      setWallpaper(next);
-    } catch {
-      setError("No se pudo cargar el fondo");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const hasFetchedOnMount = useRef(false);
+  const failuresRef = useRef(0);
 
   useEffect(() => {
-    const storedEnabled = window.localStorage.getItem(ENABLED_KEY) === "true";
-    const cached = readCache();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- persisted state only readable after mount
-    setEnabled(storedEnabled);
-    if (cached) {
-      setWallpaper(cached);
-    }
-    if (storedEnabled && !hasFetchedOnMount.current) {
-      hasFetchedOnMount.current = true;
-      fetchWallpaper();
-    }
-  }, [fetchWallpaper]);
+    setEnabled(window.localStorage.getItem(ENABLED_KEY) === "true");
+  }, []);
 
-  const toggleWallpaper = useCallback(
-    (next: boolean) => {
-      setEnabled(next);
-      window.localStorage.setItem(ENABLED_KEY, String(next));
-      if (next) {
-        fetchWallpaper();
-      }
-    },
-    [fetchWallpaper]
-  );
+  // Descarga la galería una sola vez, cuando se activa el fondo
+  useEffect(() => {
+    if (!enabled || images.length > 0) return;
+    let cancelled = false;
+    fetch("/api/gallery")
+      .then((res) => {
+        if (!res.ok) throw new Error("request failed");
+        return res.json() as Promise<{ images: GalleryImage[] }>;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        if (data.images.length === 0) throw new Error("empty gallery");
+        setImages(shuffle(data.images));
+        setError(null);
+      })
+      .catch(() => {
+        if (!cancelled) setError("No se pudo cargar la galería");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, images.length]);
 
-  return { enabled, toggleWallpaper, wallpaper, loading, error };
+  // Muestra la imagen actual solo cuando ya está precargada; si falla, salta a la siguiente
+  useEffect(() => {
+    if (!enabled || images.length === 0) return;
+    const image = images[index % images.length];
+    let cancelled = false;
+    preload(image.url)
+      .then(() => {
+        if (cancelled) return;
+        failuresRef.current = 0;
+        setWallpaper(image);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        failuresRef.current += 1;
+        if (failuresRef.current < images.length) setIndex((i) => i + 1);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, images, index]);
+
+  useEffect(() => {
+    if (!enabled || images.length === 0) return;
+    const id = setInterval(() => setIndex((i) => i + 1), ROTATE_MS);
+    return () => clearInterval(id);
+  }, [enabled, images.length]);
+
+  const toggleWallpaper = useCallback((next: boolean) => {
+    setEnabled(next);
+    window.localStorage.setItem(ENABLED_KEY, String(next));
+  }, []);
+
+  return { enabled, toggleWallpaper, wallpaper, error };
 }
