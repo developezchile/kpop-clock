@@ -11,6 +11,7 @@ const AUDIODB_ARTISTS = [
   "NMIXX",
   "Billlie",
   "KATSEYE",
+  "aespa",
 ];
 const FANART_FIELDS = [
   "strArtistFanart",
