@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LogOut, Music, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import {
+  LogOut,
+  Music,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Speaker,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -27,6 +35,7 @@ const cardClass =
 export function SpotifyPlayer() {
   const {
     status,
+    mode,
     error,
     playback,
     playlists,
@@ -39,6 +48,9 @@ export function SpotifyPlayer() {
     seek,
     playPlaylist,
     playTrack,
+    devices,
+    targetDeviceId,
+    selectDevice,
   } = useSpotifyPlayer();
   const [nowMs, setNowMs] = useState(0);
   const playing = !!playback && !playback.paused;
@@ -90,13 +102,13 @@ export function SpotifyPlayer() {
     );
   }
 
-  const track = playback?.track_window.current_track ?? null;
-  const art = track?.album.images[0]?.url;
+  const track = playback?.track ?? null;
+  const art = track?.image;
   const duration = playback?.duration ?? 0;
   const elapsed =
     playing && nowMs > playback.timestamp ? nowMs - playback.timestamp : 0;
   const position = Math.min(duration, (playback?.position ?? 0) + elapsed);
-  const contextUri = playback?.context.uri ?? null;
+  const contextUri = playback?.contextUri ?? null;
   const selectedPlaylist = playlists.some((p) => p.uri === contextUri)
     ? contextUri
     : null;
@@ -107,7 +119,7 @@ export function SpotifyPlayer() {
         <div className="size-16 shrink-0 overflow-hidden rounded-lg bg-white/5 [@media(orientation:landscape)]:size-auto [@media(orientation:landscape)]:aspect-square">
           {art ? (
             // eslint-disable-next-line @next/next/no-img-element -- portada remota de Spotify
-            <img src={art} alt={track?.album.name ?? ""} className="size-full object-cover" />
+            <img src={art} alt={track?.album ?? ""} className="size-full object-cover" />
           ) : (
             <div className="flex size-full items-center justify-center text-white/30">
               <Music className="size-6" />
@@ -120,7 +132,7 @@ export function SpotifyPlayer() {
           </p>
           <p className="truncate text-sm text-white/60">
             {track
-              ? track.artists.map((a) => a.name).join(", ")
+              ? track.artists
               : "Elige una playlist"}
           </p>
         </div>
@@ -201,6 +213,32 @@ export function SpotifyPlayer() {
           <LogOut className="size-4" />
         </Button>
       </div>
+
+      {mode === "remote" && (
+        <div className="flex items-center gap-2 text-xs text-white/60">
+          <Speaker className="size-4 shrink-0" />
+          {devices.length > 0 ? (
+            <Select
+              items={devices.map((d) => ({ value: d.id, label: d.name }))}
+              value={targetDeviceId}
+              onValueChange={(id) => id && selectDevice(id)}
+            >
+              <SelectTrigger size="sm" className="min-w-0 flex-1 border-white/10 text-white">
+                <SelectValue placeholder="Elegir dispositivo" />
+              </SelectTrigger>
+              <SelectContent>
+                {devices.map((d) => (
+                  <SelectItem key={d.id} value={d.id}>
+                    {d.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <span>Abre la app de Spotify en la tablet para controlarla</span>
+          )}
+        </div>
+      )}
 
       {error && <p className="text-xs text-red-300">{error}</p>}
     </div>
