@@ -53,12 +53,12 @@ export function SettingsDialog({
           <Button
             variant="ghost"
             size="icon"
-            className="text-white/50 hover:text-white"
+            className="size-10.5 text-white/50 hover:text-white"
             aria-label="Configuración"
           />
         }
       >
-        <Settings className="size-5" />
+        <Settings className="size-6.5" />
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
         <form onSubmit={handleSubmit}>

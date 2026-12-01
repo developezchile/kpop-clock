@@ -35,12 +35,12 @@ export function AlarmsDialog({
           <Button
             variant="ghost"
             size="icon"
-            className="text-white/50 hover:text-white"
+            className="size-10.5 text-white/50 hover:text-white"
             aria-label="Alarmas"
           />
         }
       >
-        <AlarmClock className="size-5" />
+        <AlarmClock className="size-6.5" />
       </DialogTrigger>
       <DialogContent className="flex max-h-[80vh] flex-col sm:max-w-sm">
         <DialogHeader className="flex-row items-center justify-between pr-8 space-y-0">

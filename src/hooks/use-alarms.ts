@@ -5,6 +5,7 @@ import type { Alarm } from "@/types/alarm";
 import { ringsOnDay } from "@/lib/alarm-days";
 
 const STORAGE_KEY = "reloj:alarms";
+const MAX_RINGING_MS = 30 * 60_000;
 
 function getNextAlarmDate(alarms: Alarm[], now: Date): { alarm: Alarm; date: Date } | null {
   let next: { alarm: Alarm; date: Date } | null = null;
@@ -77,6 +78,13 @@ export function useAlarms(now: Date | null) {
       if (alarm?.enabled) setRingingAlarm(alarm);
     }
   }, [now, alarms, snooze]);
+
+  // Si nadie la detiene, la alarma deja de sonar sola al llegar al máximo
+  useEffect(() => {
+    if (!ringingAlarm) return;
+    const timeout = setTimeout(() => setRingingAlarm(null), MAX_RINGING_MS);
+    return () => clearTimeout(timeout);
+  }, [ringingAlarm]);
 
   const addAlarm = useCallback((time: string, label: string, days: number[]) => {
     setAlarms((prev) => [

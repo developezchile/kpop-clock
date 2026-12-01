@@ -6,7 +6,6 @@ import { useUserName } from "@/hooks/use-user-name";
 import { useWallpaper } from "@/hooks/use-wallpaper";
 import { useAlarmSoundSetting } from "@/hooks/use-alarm-sound-setting";
 import { ClockDisplay } from "@/components/clock/clock-display";
-import { SpotifyPlayer } from "@/components/clock/spotify-player";
 import { WeatherWidget } from "@/components/clock/weather-widget";
 import { AlarmsDialog } from "@/components/clock/alarms-dialog";
 import { AlarmRingingDialog } from "@/components/clock/alarm-ringing-dialog";
@@ -59,11 +58,7 @@ export default function Home() {
         />
       </div>
 
-      <div className="relative z-10 mx-auto flex h-full max-w-5xl flex-col gap-4 [@media(orientation:landscape)]:flex-row [@media(orientation:landscape)]:items-stretch [@media(orientation:landscape)]:gap-6">
-        <div className="flex items-center [@media(orientation:landscape)]:w-full [@media(orientation:landscape)]:max-w-[260px] [@media(orientation:landscape)]:shrink-0">
-          <SpotifyPlayer />
-        </div>
-
+      <div className="relative z-10 mx-auto flex h-full max-w-5xl flex-col">
         <div className="flex flex-1 flex-col items-center justify-center">
           <WeatherWidget />
           <ClockDisplay now={now} name={name} nextAlarm={nextAlarm} />
