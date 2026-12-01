@@ -6,6 +6,7 @@ import { useUserName } from "@/hooks/use-user-name";
 import { useWallpaper } from "@/hooks/use-wallpaper";
 import { useAlarmSoundSetting } from "@/hooks/use-alarm-sound-setting";
 import { ClockDisplay } from "@/components/clock/clock-display";
+import { NewsBanner } from "@/components/clock/news-banner";
 import { WeatherWidget } from "@/components/clock/weather-widget";
 import { AlarmsDialog } from "@/components/clock/alarms-dialog";
 import { AlarmRingingDialog } from "@/components/clock/alarm-ringing-dialog";
@@ -36,7 +37,7 @@ export default function Home() {
 
   return (
     <div
-      className="relative h-dvh w-full overflow-hidden bg-gradient-to-br from-zinc-950 via-black to-zinc-900 p-4 text-white [@media(orientation:landscape)]:p-6"
+      className="relative flex h-dvh w-full flex-col overflow-hidden bg-gradient-to-br from-zinc-950 via-black to-zinc-900 text-white"
     >
       {showWallpaper && <WallpaperBackground wallpaper={wallpaper} />}
 
@@ -58,7 +59,7 @@ export default function Home() {
         />
       </div>
 
-      <div className="relative z-10 mx-auto flex h-full max-w-5xl flex-col">
+      <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col p-4 [@media(orientation:landscape)]:p-6">
         <div className="flex flex-1 flex-col items-center justify-center">
           <WeatherWidget />
           <ClockDisplay now={now} name={name} nextAlarm={nextAlarm} />
@@ -70,11 +71,13 @@ export default function Home() {
           href={wallpaper.creditUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="absolute bottom-2 left-1/2 z-10 -translate-x-1/2 text-[10px] text-white/40 hover:text-white/70"
+          className="relative z-10 shrink-0 self-center pb-1 text-[10px] text-white/40 hover:text-white/70"
         >
           {wallpaper.artist} · {wallpaper.credit}
         </a>
       )}
+
+      <NewsBanner />
 
       <AlarmRingingDialog
         alarm={ringingAlarm}
