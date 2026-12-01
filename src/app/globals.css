@@ -150,8 +150,11 @@
   .news-track {
     animation: news-scroll 120s linear infinite;
   }
-  .news-track[data-paused="true"],
-  .news-track:focus-within {
+  .news-track[data-paused="true"] {
+    animation-play-state: paused;
+  }
+  /* Solo con teclado: tras un toque el foco queda en el titular y no debe detenerla */
+  .news-track:has(:focus-visible) {
     animation-play-state: paused;
   }
 }

@@ -6,6 +6,8 @@ const MAX_ITEMS = 20;
 export interface NewsItem {
   title: string;
   url: string;
+  summary: string;
+  date: number; // milisegundos; 0 si se desconoce
 }
 
 const ENTITIES: Record<string, string> = {
@@ -35,6 +37,18 @@ function readTag(xml: string, tag: string) {
   return match ? decode(match[1]) : "";
 }
 
+// El feed entrega un extracto en HTML: primer párrafo + enlace "Continue reading"
+function readSummary(item: string) {
+  const html = item.match(/<description><!\[CDATA\[([\s\S]*?)\]\]><\/description>/)?.[1] ?? "";
+  return decode(
+    html
+      .replace(/<p>The post [\s\S]*$/, "")
+      .replace(/<a class="more-link"[\s\S]*?<\/a>/g, "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+  );
+}
+
 // Soompi mezcla música con series: se queda solo con las noticias de K-pop
 function isKpop(item: string) {
   const categories = [...item.matchAll(/<category>([\s\S]*?)<\/category>/g)].map(([, c]) =>
@@ -52,12 +66,12 @@ function parseFeed(xml: string): NewsItem[] {
     .map(([, item]) => ({
       title: readTag(item, "title"),
       url: readTag(item, "link"),
+      summary: readSummary(item),
       date: Date.parse(readTag(item, "pubDate")) || 0,
     }))
     .filter((item) => item.title && item.url.startsWith("https://"))
     .sort((a, b) => b.date - a.date)
-    .slice(0, MAX_ITEMS)
-    .map(({ title, url }) => ({ title, url }));
+    .slice(0, MAX_ITEMS);
 }
 
 // Se genera por petición; solo se cachea la descarga del feed

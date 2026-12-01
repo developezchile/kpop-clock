@@ -77,7 +77,7 @@ export default function Home() {
         </a>
       )}
 
-      <NewsBanner />
+      <NewsBanner alarmRinging={!!ringingAlarm} />
 
       <AlarmRingingDialog
         alarm={ringingAlarm}
