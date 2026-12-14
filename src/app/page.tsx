@@ -6,6 +6,7 @@ import { useUserName } from "@/hooks/use-user-name";
 import { useWallpaper } from "@/hooks/use-wallpaper";
 import { useAlarmSoundSetting } from "@/hooks/use-alarm-sound-setting";
 import { ClockDisplay } from "@/components/clock/clock-display";
+import { MusicEmbed } from "@/components/clock/music-embed";
 import { NewsBanner } from "@/components/clock/news-banner";
 import { WeatherWidget } from "@/components/clock/weather-widget";
 import { AlarmsDialog } from "@/components/clock/alarms-dialog";
@@ -59,7 +60,11 @@ export default function Home() {
         />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col p-4 [@media(orientation:landscape)]:p-6">
+      <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-4 p-4 pt-16 [@media(orientation:landscape)]:flex-row [@media(orientation:landscape)]:items-stretch [@media(orientation:landscape)]:gap-6 [@media(orientation:landscape)]:p-6">
+        <div className="flex min-h-0 shrink-0 items-center justify-center [@media(orientation:landscape)]:w-[min(320px,38vw)]">
+          <MusicEmbed />
+        </div>
+
         <div className="flex flex-1 flex-col items-center justify-center">
           <WeatherWidget />
           <ClockDisplay now={now} name={name} nextAlarm={nextAlarm} />
